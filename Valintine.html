@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Will you be my Valentine?</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg1: #ffd6e7;
+      --bg2: #ffeef6;
+      --card: #ffffffcc;
+      --yes: #ff3b7a;
+      --yesHover: #ff1f68;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      font-family: system-ui, sans-serif;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* -------- FIRST PAGE -------- */
+    .card {
+      width: min(720px, 92vw);
+      padding: 26px 22px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: 22px;
+      text-align: center;
+      box-shadow: 0 18px 60px rgba(0,0,0,.15);
+      z-index: 2;
+    }
+
+    .art {
+      width: min(260px, 80vw);
+      margin: 0 auto 10px;
+      display: block;
+    }
+
+    h1 {
+      font-size: clamp(26px, 4vw, 44px);
+      margin: 12px 0 18px;
+    }
+
+    .button-zone {
+      position: relative;
+      width: min(520px, 92%);
+      height: 150px;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    button {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 16px 24px;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+    }
+
+    #yesBtn {
+      left: 18%;
+      background: var(--yes);
+      color: #fff;
+    }
+
+    #noBtn {
+      left: 62%;
+      background: #e5e7eb;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 13px;
+      opacity: .7;
+    }
+
+    .result {
+      display: none;
+      margin-top: 18px;
+      animation: pop .35s ease;
+    }
+
+    @keyframes pop {
+      from { transform: scale(.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* -------- SECOND PAGE -------- */
+    .forever {
+      display: none; /* IMPORTANT */
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #ffe6f0, #ffd1e3);
+      z-index: 9998;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      animation: fadeIn 1s ease;
+    }
+
+    .forever h2 {
+      font-size: clamp(32px, 5vw, 56px);
+      color: #ff1f68;
+    }
+
+    .forever p {
+      font-size: clamp(16px, 2.5vw, 22px);
+      opacity: .85;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(1.05); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<audio id="bgMusic" loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_8b4c2e0a3b.mp3?filename=romantic-love-ambient-11157.mp3">
+</audio>
+
+<!-- FIRST PAGE -->
+<main class="card" id="card">
+  <svg class="art" viewBox="0 0 320 240">
+    <path d="M160 40 C190 10 250 30 250 80
+             C250 130 160 180 160 180
+             C160 180 70 130 70 80
+             C70 30 130 10 160 40Z"
+          fill="#ff5a8a"/>
+  </svg>
+
+  <h1>Cutu Princess will you be my Valentine?</h1>
+
+  <section class="button-zone" id="zone">
+    <button id="yesBtn">Yes</button>
+    <button id="noBtn">No</button>
+  </section>
+
+  <div class="hint" id="hint">Try clicking “No” 😈</div>
+
+  <div class="result" id="result">
+    <h2>YAY! 🎉</h2>
+  </div>
+</main>
+
+<!-- SECOND PAGE -->
+<section class="forever" id="forever">
+  <div>
+    <h2>You will always be my Valentine forever ❤️</h2>
+    <p>Today, tomorrow, and every Valentine after this.</p>
+  </div>
+</section>
+
+<script>
+  const zone = document.getElementById("zone");
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn = document.getElementById("noBtn");
+  const result = document.getElementById("result");
+  const hint = document.getElementById("hint");
+  const card = document.getElementById("card");
+  const forever = document.getElementById("forever");
+  const bgMusic = document.getElementById("bgMusic");
+
+  bgMusic.volume = 0.4;
+  document.addEventListener("pointerdown", () => bgMusic.play(), { once: true });
+
+  const confettiCanvas = document.getElementById("confettiCanvas");
+  const confettiInstance = confetti.create(confettiCanvas, { resize: true });
+
+  let yesScale = 1;
+
+  zone.addEventListener("pointermove", e => {
+    const b = noBtn.getBoundingClientRect();
+    const z = zone.getBoundingClientRect();
+    const d = Math.hypot(
+      (b.left + b.width / 2) - e.clientX,
+      (b.top + b.height / 2) - e.clientY
+    );
+
+    if (d < 140) {
+      noBtn.style.left = Math.random() * (z.width - b.width) + "px";
+      noBtn.style.top = Math.random() * (z.height - b.height) + "px";
+      yesScale = Math.min(2.2, yesScale + 0.1);
+      yesBtn.style.transform = `translateY(-50%) scale(${yesScale})`;
+    }
+  });
+
+  yesBtn.addEventListener("click", () => {
+    zone.style.display = "none";
+    hint.style.display = "none";
+    result.style.display = "block";
+    bgMusic.play();
+
+    confettiInstance({ particleCount: 200, spread: 120 });
+
+    setTimeout(() => {
+      card.style.display = "none";
+      forever.style.display = "grid";
+    }, 2200);
+  });
+</script>
+
+</body>
+</html>
